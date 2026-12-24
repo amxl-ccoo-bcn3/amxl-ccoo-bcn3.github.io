@@ -38,7 +38,7 @@
   window.addEventListener('message',function(e){
     if(!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin))return;
     var d=e.data||{}; if(!d.ccoo)return;
-    if(d.ccoo==='hola'){ try{e.source.postMessage({ccoo:'puerta'},e.origin);}catch(x){} }
+    if(d.ccoo==='hola'){ try{e.source.postMessage({ccoo:'puerta',t:lee(K_TOK),m:lee(K_MAIL)},e.origin);}catch(x){} }
     else if(d.ccoo==='tok'&&d.t){ pon(K_TOK,d.t); }
     else if(d.ccoo==='mail'&&d.m){ pon(K_MAIL,d.m); }
     else if(d.ccoo==='salir'){ pon(K_TOK,''); }
