@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Portal CCOO BCN3</title>
+<meta name="description" content="Portal de la Sección Sindical CCOO · AMXL BCN3">
+<meta name="theme-color" content="#c8102e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CCOO BCN3">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  html,body{margin:0;height:100%;background:#120c22;overflow:hidden}
+  #app{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0);bottom:0;width:100%;height:calc(100% - env(safe-area-inset-top,0px));border:0;display:block;background:#120c22}
+  #cargando{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#e6dcff;font:15px -apple-system,system-ui,sans-serif}
+  #cargando img{width:84px;height:84px;border-radius:20px}
+</style>
+</head>
+<body>
+<div id="cargando"><img src="icon-192.png" alt=""><div>Cargando el portal…</div></div>
+<iframe id="app" title="Portal CCOO BCN3" allow="clipboard-write"></iframe>
+<script>
+(function(){
+  var APP='https://script.google.com/macros/s/AKfycbx_oArCiZU3EmwixsBHVgzSyLZb4elB7xmKNYUMylWjIXGL6i8yTZvaXyVUugHOW0opxw/exec';
+  var K_TOK='ccoo_puerta_tok', K_MAIL='ccoo_puerta_mail';
+  function lee(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}
+  function pon(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k);}catch(e){}}
+  var f=document.getElementById('app');
+  function abrir(){
+    var t=lee(K_TOK);
+    f.src=APP+(t?('?s='+encodeURIComponent(t)):'');
+  }
+  f.addEventListener('load',function(){var c=document.getElementById('cargando');if(c)c.style.display='none';});
+  window.addEventListener('message',function(e){
+    if(!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin))return;
+    var d=e.data||{}; if(!d.ccoo)return;
+    if(d.ccoo==='hola'){ try{e.source.postMessage({ccoo:'puerta'},e.origin);}catch(x){} }
+    else if(d.ccoo==='tok'&&d.t){ pon(K_TOK,d.t); }
+    else if(d.ccoo==='mail'&&d.m){ pon(K_MAIL,d.m); }
+    else if(d.ccoo==='salir'){ pon(K_TOK,''); }
+    else if(d.ccoo==='recargar'){ abrir(); }
+  });
+  try{ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist(); }catch(e){}
+  if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
+  abrir();
+})();
+</script>
+</body>
+</html>
