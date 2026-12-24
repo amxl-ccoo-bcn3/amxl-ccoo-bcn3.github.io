@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Portal CCOO BCN3</title>
 <meta name="description" content="Portal de la Sección Sindical CCOO · AMXL BCN3">
-<meta name="theme-color" content="#c8102e">
+<meta name="theme-color" content="#120c22">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CCOO BCN3">
@@ -16,37 +16,61 @@
 <style>
   html,body{margin:0;height:100%;background:#120c22;overflow:hidden}
   #app{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0);bottom:0;width:100%;height:calc(100% - env(safe-area-inset-top,0px));border:0;display:block;background:#120c22}
-  #cargando{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#e6dcff;font:15px -apple-system,system-ui,sans-serif}
-  #cargando img{width:84px;height:84px;border-radius:20px}
+  #cargando{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;background:#120c22;color:#e6dcff;font:15px -apple-system,system-ui,sans-serif;transition:opacity .35s ease}
+  #cargando.fuera{opacity:0;pointer-events:none}
+  #cargando img{width:110px;height:110px;border-radius:50%;box-shadow:0 0 30px #a06bff88;animation:late 1.6s ease-in-out infinite}
+  @keyframes late{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+  #instalar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:6;display:none;padding:14px 40px 14px 14px;border-radius:14px;background:#1d1533;border:1px solid #a06bff88;color:#e6dcff;font:14px/1.45 -apple-system,system-ui,sans-serif;box-shadow:0 8px 30px #0009}
+  #instalar b{color:#fff}
+  #instalar button{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:#e6dcff;font-size:20px;line-height:1}
 </style>
 </head>
 <body>
 <div id="cargando"><img src="icon-192.png" alt=""><div>Cargando el portal…</div></div>
 <iframe id="app" title="Portal CCOO BCN3" allow="clipboard-write"></iframe>
+<div id="instalar" role="note">
+  <button type="button" aria-label="Cerrar" id="cerrarInstalar">×</button>
+  📲 <b>Añade la app a tu pantalla de inicio</b> y no tendrás que poner el código cada vez.<br>
+  <b>iPhone:</b> en Safari, pulsa Compartir y «Añadir a pantalla de inicio».<br>
+  <b>Android:</b> en Chrome, pulsa ⋮ y «Instalar aplicación».
+</div>
 <script>
 (function(){
   var APP='https://script.google.com/macros/s/AKfycbx_oArCiZU3EmwixsBHVgzSyLZb4elB7xmKNYUMylWjIXGL6i8yTZvaXyVUugHOW0opxw/exec';
-  var K_TOK='ccoo_puerta_tok', K_MAIL='ccoo_puerta_mail';
+  var K_TOK='ccoo_puerta_tok', K_MAIL='ccoo_puerta_mail', K_AVISO='ccoo_puerta_aviso';
   function lee(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}
   function pon(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k);}catch(e){}}
-  var f=document.getElementById('app');
-  function abrir(){
+  var f=document.getElementById('app'), carga=document.getElementById('cargando');
+  var reintentos=0, auto=false, quitarCarga=null;
+  function mostrarCarga(){ carga.classList.remove('fuera'); clearTimeout(quitarCarga); quitarCarga=setTimeout(ocultarCarga,9000); }
+  function ocultarCarga(){ carga.classList.add('fuera'); }
+  function abrir(conAuto){
+    auto=!!conAuto; mostrarCarga();
     var t=lee(K_TOK);
     f.src=APP+(t?('?s='+encodeURIComponent(t)):'');
   }
-  f.addEventListener('load',function(){var c=document.getElementById('cargando');if(c)c.style.display='none';});
+  f.addEventListener('load',function(){ clearTimeout(quitarCarga); quitarCarga=setTimeout(ocultarCarga,auto?2500:900); });
+
+  /* Aviso para instalar (solo si no está ya instalada) */
+  var instalada=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true;
+  var aviso=document.getElementById('instalar');
+  function avisoInstalar(){ if(!instalada&&!lee(K_AVISO)&&lee(K_TOK)) aviso.style.display='block'; }
+  document.getElementById('cerrarInstalar').addEventListener('click',function(){ aviso.style.display='none'; pon(K_AVISO,'1'); });
+
   window.addEventListener('message',function(e){
     if(!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin))return;
     var d=e.data||{}; if(!d.ccoo)return;
-    if(d.ccoo==='hola'){ try{e.source.postMessage({ccoo:'puerta',t:lee(K_TOK),m:lee(K_MAIL)},e.origin);}catch(x){} }
-    else if(d.ccoo==='tok'&&d.t){ pon(K_TOK,d.t); }
+    if(d.ccoo==='hola'){ try{e.source.postMessage({ccoo:'puerta',t:lee(K_TOK),m:lee(K_MAIL),auto:auto},e.origin);}catch(x){} }
+    else if(d.ccoo==='tok'&&d.t){ pon(K_TOK,d.t); setTimeout(avisoInstalar,4000); }
     else if(d.ccoo==='mail'&&d.m){ pon(K_MAIL,d.m); }
     else if(d.ccoo==='salir'){ pon(K_TOK,''); }
-    else if(d.ccoo==='recargar'){ abrir(); }
+    else if(d.ccoo==='recargar'){ abrir(d.auto||auto); }
+    else if(d.ccoo==='reintentar'){ if(lee(K_TOK)&&reintentos<2){ reintentos++; abrir(true); } }
   });
   try{ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist(); }catch(e){}
   if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
-  abrir();
+  abrir(false);
+  setTimeout(avisoInstalar,6000);
 })();
 </script>
 </body>
