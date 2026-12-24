@@ -20,7 +20,7 @@
   #cargando.fuera{opacity:0;pointer-events:none}
   #cargando img{width:110px;height:110px;border-radius:50%;box-shadow:0 0 30px #a06bff88;animation:late 1.6s ease-in-out infinite}
   @keyframes late{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
-  #instalar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:6;display:none;padding:14px 40px 14px 14px;border-radius:14px;background:#1d1533;border:1px solid #a06bff88;color:#e6dcff;font:14px/1.45 -apple-system,system-ui,sans-serif;box-shadow:0 8px 30px #0009}
+  #instalar{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:6;display:none;padding:14px 40px 14px 14px;border-radius:14px;background:#1d1533;border:1px solid #a06bff88;color:#e6dcff;font:14px/1.45 -apple-system,system-ui,sans-serif;box-shadow:0 8px 30px #0009}
   #instalar b{color:#fff}
   #instalar button{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:#e6dcff;font-size:20px;line-height:1}
 </style>
@@ -52,9 +52,10 @@
   f.addEventListener('load',function(){ clearTimeout(quitarCarga); quitarCarga=setTimeout(ocultarCarga,auto?2500:900); });
 
   /* Aviso para instalar (solo si no está ya instalada) */
+  var movil=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
   var instalada=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true;
   var aviso=document.getElementById('instalar');
-  function avisoInstalar(){ if(!instalada&&!lee(K_AVISO)&&lee(K_TOK)) aviso.style.display='block'; }
+  function avisoInstalar(){ if(movil&&!instalada&&!lee(K_AVISO)&&lee(K_TOK)) aviso.style.display='block'; }
   document.getElementById('cerrarInstalar').addEventListener('click',function(){ aviso.style.display='none'; pon(K_AVISO,'1'); });
 
   window.addEventListener('message',function(e){
