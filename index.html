@@ -121,6 +121,7 @@
     try{ if(navigator.clearAppBadge)navigator.clearAppBadge().catch(function(){}); }catch(x){}
     if('serviceWorker' in navigator) navigator.serviceWorker.ready.then(function(r){ if(r.active)r.active.postMessage({ccoo:'visto'}); }).catch(function(){});
   }
+  if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message',function(e){ if(e.data&&e.data.ccoo==='llego')quitarNumero(); });
   document.addEventListener('visibilitychange',quitarNumero); window.addEventListener('pageshow',quitarNumero);
 
   window.addEventListener('message',function(e){
