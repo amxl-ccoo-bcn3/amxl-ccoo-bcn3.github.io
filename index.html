@@ -21,6 +21,11 @@
   #cargando img{width:110px;height:110px;border-radius:50%;box-shadow:0 0 30px #a06bff88;animation:late 1.6s ease-in-out infinite}
   @keyframes late{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
   #instalar{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:6;display:none;padding:14px 40px 14px 14px;border-radius:14px;background:#1d1533;border:1px solid #a06bff88;color:#e6dcff;font:14px/1.45 -apple-system,system-ui,sans-serif;box-shadow:0 8px 30px #0009}
+  #avisos{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:7;display:none;max-width:560px;margin:0 auto;padding:16px;border-radius:16px;background:#1d1533;border:1px solid #a06bff;color:#e6dcff;font:15px/1.45 -apple-system,system-ui,sans-serif;box-shadow:0 8px 30px #000c}
+  #avisos b{color:#fff}#avisos p{margin:6px 0 0}
+  #avisos div{display:flex;gap:10px;margin-top:14px}
+  #avisos button{flex:1;min-height:46px;border-radius:12px;border:1px solid #a06bff88;background:transparent;color:#e6dcff;font:600 15px -apple-system,system-ui,sans-serif}
+  #avisos button.si{flex:1.5;background:#d3122b;border-color:#d3122b;color:#fff}
   #instalar b{color:#fff}
   #instalar button{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:#e6dcff;font-size:20px;line-height:1}
 </style>
@@ -32,12 +37,15 @@
   <button type="button" aria-label="Cerrar" id="cerrarInstalar">×</button>
   📲 <b>Añade la app a tu pantalla de inicio</b> y no tendrás que poner el código cada vez.<br>
   <b>iPhone:</b> ábrela en Safari (si ves la brújula 🧭, púlsala). Después pulsa Compartir y «Añadir a pantalla de inicio».<br>
-  <b>Android:</b> en Chrome, pulsa ⋮ y «Instalar aplicación».
+  <b>Android:</b> en Chrome, pulsa ⋮ y «Instalar aplicación».<br>
+  🔔 Después ábrela desde el icono y pulsa <b>«Activar avisos»</b>. Si no la instalas, no te llegarán los avisos ni verás el número rojo en el icono.
 </div>
+<div id="avisos" role="dialog" aria-live="polite"><b id="avT"></b><p id="avP"></p><div><button type="button" id="avNo"></button><button type="button" class="si" id="avSi">Activar avisos 🔔</button></div></div>
 <script>
 (function(){
   var APP='https://script.google.com/macros/s/AKfycbygDi-8NSK2nWT28_5su_Y86VkEF3LQCejqUKcNgo4lY_340gVKHQvjnF86EJLoPnHl7A/exec';
-  var K_TOK='ccoo_puerta_tok', K_MAIL='ccoo_puerta_mail', K_AVISO='ccoo_puerta_aviso', K_VIS='ccoo_puerta_visto', K_TEMA='ccoo_puerta_tema', K_BAJA='ccoo_puerta_baja';
+  var K_TOK='ccoo_puerta_tok', K_MAIL='ccoo_puerta_mail', K_AVISO='ccoo_puerta_aviso', K_VIS='ccoo_puerta_visto', K_TEMA='ccoo_puerta_tema', K_BAJA='ccoo_puerta_baja', K_PUSH='ccoo_puerta_push', K_LUEGO='ccoo_puerta_luego';
+  var CLAVE='BHx77erGyJ_2sU2PM0uZOO261RnqxtZmGXRlQSgUOPN2ZzK4P_rLmDBZ3Jbv6_BdmwmWs96mgVL-89zL9CrI9Yo';
   function lee(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}
   function pon(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k);}catch(e){}}
   var f=document.getElementById('app'), carga=document.getElementById('cargando');
@@ -58,16 +66,76 @@
   function avisoInstalar(){ if(movil&&!instalada&&!lee(K_AVISO)&&lee(K_TOK)) aviso.style.display='block'; }
   document.getElementById('cerrarInstalar').addEventListener('click',function(){ aviso.style.display='none'; pon(K_AVISO,'1'); });
 
+  /* ---- Avisos en el móvil y número rojo del icono ---- */
+  var dentro=null, pide=null, caducaPide=null, cajaAv=document.getElementById('avisos'), avNo=document.getElementById('avNo'), avSi=document.getElementById('avSi');
+  var puede='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+  function textoAv(t,p,no,si){ document.getElementById('avT').textContent=t; document.getElementById('avP').textContent=p; avNo.textContent=no; avSi.style.display=si?'':'none'; avSi.disabled=false; avSi.textContent='Activar avisos 🔔'; cajaAv.style.display='block'; }
+  function panelAvisos(aMano){
+    if(!instalada&&movil) return aMano&&textoAv('Primero instala la app 📲','Los avisos solo llegan si la app está en la pantalla de inicio y la abres desde su icono.','Entendido',false);
+    if(!puede) return aMano&&textoAv('Este móvil no puede recibir avisos','Actualiza el sistema del móvil y vuelve a probar. Las novedades siguen saliendo en la campana.','Entendido',false);
+    if(Notification.permission==='denied') return aMano&&textoAv('Los avisos están bloqueados','Para activarlos, entra en los Ajustes del móvil, busca Notificaciones, elige CCOO BCN3 y permítelas. Después abre la app otra vez.','Entendido',false);
+    if(Notification.permission==='granted') return aMano&&(apuntar(true));
+    if(aMano||Date.now()-(+lee(K_LUEGO)||0)>14*864e5) textoAv('¿Quieres que te avisemos? 🔔','Cuando haya una novedad te llegará una notificación y verás el número en rojo en el icono. Cuando el móvil te pregunte, pulsa «Permitir».','Ahora no',true);
+  }
+  avNo.addEventListener('click',function(){ cajaAv.style.display='none'; if(avSi.style.display!=='none')pon(K_LUEGO,String(Date.now())); });
+  avSi.addEventListener('click',function(){
+    avSi.disabled=true; avSi.textContent='Un momento…';
+    var r; try{ r=Notification.requestPermission(); }catch(x){ r=Promise.resolve('denied'); }
+    Promise.resolve(r).then(function(p){
+      if(p==='granted') apuntar(true);
+      else if(p==='denied') panelAvisos(true);
+      else { cajaAv.style.display='none'; pon(K_LUEGO,String(Date.now())); }
+    });
+  });
+  function bytes(t){ var b=atob((t+'==='.slice((t.length+3)%4)).replace(/-/g,'+').replace(/_/g,'/')),a=new Uint8Array(b.length); for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i); return a; }
+  function falloAv(){ textoAv('No se han podido activar','Mira que tengas conexión y prueba otra vez.','Cerrar',true); }
+  /* Pide la dirección de avisos de este móvil y se la pasa a la app, que la guarda con la sesión de la persona */
+  function apuntar(aMano){
+    if(aMano) textoAv('Activando los avisos…','Un momento, por favor.','Cerrar',false);
+    navigator.serviceWorker.ready.then(function(sw){
+      return sw.pushManager.getSubscription().then(function(s){ return s||sw.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes(CLAVE)}); });
+    }).then(function(s){
+      var j=s.toJSON(), marca=lee(K_MAIL)+'|'+j.endpoint, g=lee(K_PUSH).split('~');
+      if(!aMano&&g[0]===marca&&Date.now()-(+g[1]||0)<7*864e5) return;
+      if(!dentro) throw new Error('sin app');
+      pide={marca:marca,aMano:aMano}; clearTimeout(caducaPide); caducaPide=setTimeout(function(){ respuestaMovil(false); },30000);
+      dentro.w.postMessage({ccoo:'guardarMovil',s:{e:j.endpoint,p:j.keys.p256dh,a:j.keys.auth}},dentro.o);
+    }).catch(function(){ if(aMano) falloAv(); });
+  }
+  function respuestaMovil(bien){
+    if(!pide)return; var p=pide; pide=null; clearTimeout(caducaPide);
+    if(bien) pon(K_PUSH,p.marca+'~'+Date.now());
+    if(!p.aMano)return;
+    if(bien) textoAv('Avisos activados ✅','Te llegará una notificación cuando haya una novedad.','Perfecto',false); else falloAv();
+  }
+  function revisarAvisos(){
+    if(!instalada||!puede||!lee(K_TOK))return;
+    if(Notification.permission==='granted') apuntar(false); else if(Notification.permission==='default') setTimeout(function(){ if(lee(K_TOK))panelAvisos(false); },2500);
+  }
+  function dejarAvisos(){
+    pon(K_PUSH,''); cajaAv.style.display='none'; if(!puede)return;
+    navigator.serviceWorker.getRegistration().then(function(r){ return r&&r.pushManager.getSubscription(); }).then(function(s){ if(s)s.unsubscribe(); }).catch(function(){});
+  }
+  function quitarNumero(){
+    if(document.visibilityState!=='visible')return;
+    try{ if(navigator.clearAppBadge)navigator.clearAppBadge().catch(function(){}); }catch(x){}
+    if('serviceWorker' in navigator) navigator.serviceWorker.ready.then(function(r){ if(r.active)r.active.postMessage({ccoo:'visto'}); }).catch(function(){});
+  }
+  document.addEventListener('visibilitychange',quitarNumero); window.addEventListener('pageshow',quitarNumero);
+
   window.addEventListener('message',function(e){
     if(!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin))return;
     var d=e.data||{}; if(!d.ccoo)return;
+    if(d.ccoo==='dentro'){ dentro={w:e.source,o:e.origin}; revisarAvisos(); return; }
+    if(d.ccoo==='avisos'){ dentro={w:e.source,o:e.origin}; panelAvisos(true); return; }
+    if(d.ccoo==='movil'){ respuestaMovil(d.ok===true); return; }
     if(d.ccoo==='hola'){ try{e.source.postMessage({ccoo:'puerta',t:lee(K_TOK),m:lee(K_MAIL),v:lee(K_VIS),tm:lee(K_TEMA),b:lee(K_BAJA),auto:auto},e.origin);}catch(x){} }
     else if(d.ccoo==='tok'&&d.t){ pon(K_TOK,d.t); setTimeout(avisoInstalar,4000); }
     else if(d.ccoo==='mail'&&d.m){ pon(K_MAIL,d.m); }
     else if(d.ccoo==='visto'&&d.v){ pon(K_VIS,String(d.v)); }
     else if(d.ccoo==='tema'&&/^(claro|oscuro)$/.test(d.tm)){ pon(K_TEMA,d.tm); }
     else if(d.ccoo==='baja'&&typeof d.b==='string'&&d.b.length<60000){ pon(K_BAJA,d.b); }
-    else if(d.ccoo==='salir'){ pon(K_TOK,''); }
+    else if(d.ccoo==='salir'){ pon(K_TOK,''); dejarAvisos(); }
     else if(d.ccoo==='recargar'){ abrir(d.auto||auto); }
     else if(d.ccoo==='reintentar'){ if(lee(K_TOK)&&reintentos<2){ reintentos++; abrir(true); } }
   });
