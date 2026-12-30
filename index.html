@@ -50,6 +50,18 @@
   function pon(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k);}catch(e){}}
   var f=document.getElementById('app'), carga=document.getElementById('cargando');
   var reintentos=0, auto=false, quitarCarga=null;
+  /* iPhone instalada: a veces el sistema da una altura sin contar la barra de la hora y queda una franja vacía abajo.
+     Si la app empieza debajo de esa barra, ocupa la pantalla entera: se usa la medida real. */
+  var regla=document.createElement('div'); regla.style.cssText='position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none'; document.body.appendChild(regla);
+  function medir(){
+    var arriba=regla.offsetHeight||0, raiz=document.documentElement, H=0;
+    if(/iPhone|iPod/.test(navigator.userAgent)&&window.navigator.standalone===true&&arriba>=20&&window.innerWidth<window.innerHeight)
+      H=Math.max(screen.width,screen.height);
+    if(H&&H-window.innerHeight>=0&&H-window.innerHeight<=arriba+4){ raiz.style.height=document.body.style.height=H+'px'; f.style.bottom='auto'; f.style.height=(H-arriba)+'px'; }
+    else { raiz.style.height=document.body.style.height=f.style.bottom=f.style.height=''; }
+  }
+  ['resize','orientationchange','pageshow'].forEach(function(n){ window.addEventListener(n,function(){ medir(); setTimeout(medir,400); }); });
+  document.addEventListener('visibilitychange',medir); medir(); setTimeout(medir,800);
   function mostrarCarga(){ carga.classList.remove('fuera'); clearTimeout(quitarCarga); quitarCarga=setTimeout(ocultarCarga,9000); }
   function ocultarCarga(){ carga.classList.add('fuera'); }
   function abrir(conAuto){
