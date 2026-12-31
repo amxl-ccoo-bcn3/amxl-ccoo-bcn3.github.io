@@ -27,6 +27,12 @@
   #avisos div{display:flex;gap:10px;margin-top:14px}
   #avisos button{flex:1;min-height:46px;border-radius:12px;border:1px solid #a06bff88;background:transparent;color:#e6dcff;font:600 15px -apple-system,system-ui,sans-serif}
   #avisos button.si{flex:1.5;background:#d3122b;border-color:#d3122b;color:#fff}
+  /* Android: sin animaciones en la carga y con botón de instalar arriba */
+  html.android #cargando,html.android #cargando img{animation:none;transition:none;box-shadow:none}
+  #instAnd{position:fixed;left:0;right:0;top:0;height:64px;z-index:6;display:none;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;box-sizing:border-box;background:#1d1533;border-bottom:1px solid #a06bff88;color:#fff;font:600 16px/1.25 system-ui,sans-serif}
+  #instAnd button{flex:none;min-height:46px;padding:0 22px;border:0;border-radius:12px;background:#d3122b;color:#fff;font:700 17px system-ui,sans-serif}
+  html.coninst #instAnd{display:flex}
+  html.coninst #app{top:64px;height:calc(100% - 64px)}
   #instalar b{color:#fff}
   #instalar button{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:#e6dcff;font-size:20px;line-height:1}
 </style>
@@ -34,6 +40,7 @@
 <body>
 <div id="cargando"><img src="icon-192.png" alt=""><div>Cargando el portal…</div></div>
 <iframe id="app" title="Portal CCOO BCN3" allow="clipboard-write"></iframe>
+<div id="instAnd"><span>📲 Instala la app en tu móvil</span><button type="button" id="btnInst">Instalar</button></div>
 <div id="instalar" role="note">
   <button type="button" aria-label="Cerrar" id="cerrarInstalar">×</button>
   📲 <b>Añade la app a tu pantalla de inicio</b> y no tendrás que poner el código cada vez.<br>
@@ -64,8 +71,18 @@
   ['resize','orientationchange','pageshow'].forEach(function(n){ window.addEventListener(n,function(){ medir(); setTimeout(medir,400); }); });
   document.addEventListener('visibilitychange',medir); medir(); setTimeout(medir,800);
   function mostrarCarga(){ carga.classList.remove('fuera','fin'); clearTimeout(quitarCarga); quitarCarga=setTimeout(ocultarCarga,9000); }
-  /* Se quita del todo: en algunos Android el fundido se quedaba parado hasta tocar la pantalla */
-function ocultarCarga(){ carga.classList.add('fuera'); setTimeout(function(){ if(carga.classList.contains('fuera')) carga.classList.add('fin'); },400); }
+  var android=/Android/i.test(navigator.userAgent);
+  if(android) document.documentElement.classList.add('android');
+  /* En algunos Android la pantalla no se refrescaba hasta tocarla: se quita de golpe y se obliga a repintar unos segundos */
+  function ocultarCarga(){
+    carga.classList.add('fuera');
+    if(!android){ setTimeout(function(){ if(carga.classList.contains('fuera')) carga.classList.add('fin'); },400); return; }
+    carga.classList.add('fin');
+    var k=0, mt=document.querySelector('meta[name=theme-color]'), iv=setInterval(function(){
+      k++; f.style.marginBottom=(k%2?'1px':'0'); if(mt)mt.content=(k%2?'#130c22':'#120c22'); void f.offsetHeight;
+      if(k>40){ clearInterval(iv); f.style.marginBottom=''; if(mt)mt.content='#120c22'; }
+    },250);
+  }
   function abrir(conAuto){
     auto=!!conAuto; mostrarCarga();
     var t=lee(K_TOK);
@@ -77,6 +94,16 @@ function ocultarCarga(){ carga.classList.add('fuera'); setTimeout(function(){ if
   var movil=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
   var instalada=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true;
   var aviso=document.getElementById('instalar');
+  /* Botón «Instalar» de Android: abre la ventana del propio móvil. Si el navegador no lo permite, explica los tres puntos */
+  var pideInst=null;
+  function verInst(){ document.documentElement.classList.toggle('coninst',android&&!instalada&&!lee(K_TOK)); }
+  window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); pideInst=e; verInst(); });
+  window.addEventListener('appinstalled',function(){ instalada=true; verInst(); textoAv('¡App instalada! 🎉','Cierra esta página y ábrela desde el icono de tu pantalla de inicio. Ahí pides el código.','Entendido',false); });
+  document.getElementById('btnInst').addEventListener('click',function(){
+    if(pideInst){ var p=pideInst; pideInst=null; p.prompt(); return; }
+    textoAv('Instálala así 📲','Pulsa los tres puntos ⋮ de arriba y elige «Instalar aplicación» o «Instalar y crear acceso directo». Si no te sale, elige «Abrir en el navegador Chrome» y repite.','Entendido',false);
+  });
+  verInst();
   function avisoInstalar(){ if(movil&&!instalada&&!lee(K_AVISO)&&lee(K_TOK)) aviso.style.display='block'; }
   document.getElementById('cerrarInstalar').addEventListener('click',function(){ aviso.style.display='none'; pon(K_AVISO,'1'); });
 
@@ -145,12 +172,12 @@ function ocultarCarga(){ carga.classList.add('fuera'); setTimeout(function(){ if
     if(d.ccoo==='avisos'){ dentro={w:e.source,o:e.origin}; panelAvisos(true); return; }
     if(d.ccoo==='movil'){ respuestaMovil(d.ok===true); return; }
     if(d.ccoo==='hola'){ try{e.source.postMessage({ccoo:'puerta',si:movil&&!instalada,t:lee(K_TOK),m:lee(K_MAIL),v:lee(K_VIS),tm:lee(K_TEMA),b:lee(K_BAJA),auto:auto},e.origin);}catch(x){} }
-    else if(d.ccoo==='tok'&&d.t){ pon(K_TOK,d.t); setTimeout(avisoInstalar,4000); }
+    else if(d.ccoo==='tok'&&d.t){ pon(K_TOK,d.t); verInst(); setTimeout(avisoInstalar,4000); }
     else if(d.ccoo==='mail'&&d.m){ pon(K_MAIL,d.m); }
     else if(d.ccoo==='visto'&&d.v){ pon(K_VIS,String(d.v)); }
     else if(d.ccoo==='tema'&&/^(claro|oscuro)$/.test(d.tm)){ pon(K_TEMA,d.tm); }
     else if(d.ccoo==='baja'&&typeof d.b==='string'&&d.b.length<60000){ pon(K_BAJA,d.b); }
-    else if(d.ccoo==='salir'){ pon(K_TOK,''); dejarAvisos(); }
+    else if(d.ccoo==='salir'){ pon(K_TOK,''); verInst(); dejarAvisos(); }
     else if(d.ccoo==='recargar'){ abrir(d.auto||auto); }
     else if(d.ccoo==='reintentar'){ if(lee(K_TOK)&&reintentos<2){ reintentos++; abrir(true); } }
   });
