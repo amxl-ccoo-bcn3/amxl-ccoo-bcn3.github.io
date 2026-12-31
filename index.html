@@ -142,7 +142,7 @@
     if(d.ccoo==='dentro'){ dentro={w:e.source,o:e.origin}; revisarAvisos(); return; }
     if(d.ccoo==='avisos'){ dentro={w:e.source,o:e.origin}; panelAvisos(true); return; }
     if(d.ccoo==='movil'){ respuestaMovil(d.ok===true); return; }
-    if(d.ccoo==='hola'){ try{e.source.postMessage({ccoo:'puerta',t:lee(K_TOK),m:lee(K_MAIL),v:lee(K_VIS),tm:lee(K_TEMA),b:lee(K_BAJA),auto:auto},e.origin);}catch(x){} }
+    if(d.ccoo==='hola'){ try{e.source.postMessage({ccoo:'puerta',si:movil&&!instalada,t:lee(K_TOK),m:lee(K_MAIL),v:lee(K_VIS),tm:lee(K_TEMA),b:lee(K_BAJA),auto:auto},e.origin);}catch(x){} }
     else if(d.ccoo==='tok'&&d.t){ pon(K_TOK,d.t); setTimeout(avisoInstalar,4000); }
     else if(d.ccoo==='mail'&&d.m){ pon(K_MAIL,d.m); }
     else if(d.ccoo==='visto'&&d.v){ pon(K_VIS,String(d.v)); }
