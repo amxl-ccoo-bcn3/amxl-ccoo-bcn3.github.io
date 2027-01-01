@@ -147,7 +147,7 @@
     if(!pide)return; var p=pide; pide=null; clearTimeout(caducaPide);
     if(bien) pon(K_PUSH,p.marca+'~'+Date.now());
     if(!p.aMano)return;
-    if(bien) textoAv('Avisos activados ✅','Te llegará una notificación cuando haya una novedad.','Perfecto',false); else falloAv();
+    if(bien) textoAv('Avisos activados ✅','Te llegará una notificación cuando haya una novedad.'+(/Android/i.test(navigator.userAgent)?' ¿Tienes un Xiaomi? En Ajustes, entra en «Notificaciones y barra de estado», busca CCOO BCN3 y enciende «Notificaciones flotantes» para verla arriba.':''),'Perfecto',false); else falloAv();
   }
   function revisarAvisos(){
     if(!instalada||!puede||!lee(K_TOK))return;

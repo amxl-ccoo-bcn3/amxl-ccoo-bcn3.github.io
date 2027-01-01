@@ -26,7 +26,7 @@ self.addEventListener('push', function (e) {
   try { d = e.data ? e.data.json() : {}; } catch (x) {}
   var titulo = String(d.t || 'Hay novedades en la app'), cuenta = d.c === 0 ? 0 : 1;
   e.waitUntil(Promise.all([
-    self.registration.showNotification(titulo, { body: String(d.b || ''), icon: 'icon-192.png', badge: 'icon-192.png', lang: 'es' }),
+    self.registration.showNotification(titulo, { body: String(d.b || ''), icon: 'icon-192.png', badge: 'aviso.png', lang: 'es' }),
     /* Suma siempre: el iPhone puede dar por abierta una app que está de fondo. Si de verdad se está viendo, la app lo borra */
     !cuenta ? null : sumar(1).then(numero, function () { return numero(1); }).then(function () {
       return self.clients.matchAll({ type: 'window', includeUncontrolled: true });
